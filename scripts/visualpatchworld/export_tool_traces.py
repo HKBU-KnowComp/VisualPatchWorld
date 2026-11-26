@@ -52,7 +52,10 @@ def main() -> None:
     p.add_argument("--env", required=True)
     p.add_argument("--splits", default="train,val")
     p.add_argument("--out_dir", default=str(ROOT / "artifacts/visualpatchworld/data_tool"))
+    p.add_argument("--data_dir", default=str(DATA), help="oracle traces to re-export")
+    p.add_argument("--max_episodes", default="", help="per-split caps, e.g. train=40,val=10")
     args = p.parse_args()
+    caps = {k: int(v) for k, v in (kv.split("=") for kv in args.max_episodes.split(",") if kv)}
 
     from PIL import Image
 
@@ -65,12 +68,14 @@ def main() -> None:
     summary: Dict[str, Any] = {"env": spec.name, "splits": {}}
 
     for split in args.splits.split(","):
-        src = DATA / f"{spec.name}_oracle_traj_{split}.jsonl"
+        src = Path(args.data_dir) / f"{spec.name}_oracle_traj_{split}.jsonl"
         dst = out_dir / f"{spec.name}_tool_traj_{split}.jsonl"
         errs, n, failures = [], 0, 0
         with h5py.File(json.loads(src.open().readline())["metadata"]["dataset"], "r") as h5, \
                 src.open() as fin, dst.open("w") as fout:
-            for line in fin:
+            for ep_i, line in enumerate(fin):
+                if split in caps and ep_i >= caps[split]:
+                    break
                 record = json.loads(line)
                 prev_q: Optional[np.ndarray] = None
                 cache: Dict[int, str] = {}

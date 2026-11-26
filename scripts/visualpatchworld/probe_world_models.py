@@ -44,8 +44,18 @@ BAD = 1e3
 K = 5
 
 
+DATA_STRIDE1 = DATA.parent / "data_stride1"
+
+
 def held_out_file(env: str) -> Path:
-    return DATA / (f"{env}_oracle_traj_test.jsonl" if env == "pusht" else f"{env}_oracle_traj_val.jsonl")
+    # The PushT planner steps a program once per simulator step.
+    if env == "pusht":
+        return DATA_STRIDE1 / "pusht_oracle_traj_test.jsonl"
+    return DATA / f"{env}_oracle_traj_val.jsonl"
+
+
+def report_dir(env: str, llm: str) -> str:
+    return f"stride1_{llm}_baselines" if env == "pusht" else LLMS[llm]
 
 
 def windows(env: str, max_windows: int) -> List[List[Mapping[str, Any]]]:
@@ -182,9 +192,9 @@ def jobs(max_windows: int) -> List[Dict[str, Any]]:
     for env in ENVS:
         fam = json.loads((ART / f"llm_family/v1_{env}_qwen35_s0/family.json").read_text())
         keys, scales = list(fam["schema"]["state_keys"]), fam["scales"]
-        for llm, rep in LLMS.items():
+        for llm in LLMS:
             for m in METHODS:
-                f = REPORTS / rep / f"{m}_{env}_n50_seed42.json"
+                f = REPORTS / report_dir(env, llm) / f"{m}_{env}_n50_seed42.json"
                 meta = {"env": env, "llm": llm, "method": m}
                 if not f.is_file():
                     out.append({"meta": {**meta, "loadable": False, "error": "no loadable final program"}})
