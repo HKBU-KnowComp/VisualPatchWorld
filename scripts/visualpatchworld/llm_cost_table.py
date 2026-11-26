@@ -46,12 +46,14 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--llm_tag", default="qwen35")
     p.add_argument("--baseline_root", default=str(ART / "code_baselines_qwen35"))
+    p.add_argument("--pusht_root", default=None, help="baselines induced on per-step PushT traces")
     p.add_argument("--out", default=None)
     args = p.parse_args()
     root = Path(args.baseline_root)
+    pusht_root = Path(args.pusht_root) if args.pusht_root else root
     table = {}
     for m in METHODS:
-        table[m] = {e: baseline_row(root, m, e) for e in ENVS}
+        table[m] = {e: baseline_row(pusht_root if e == "pusht" else root, m, e) for e in ENVS}
     fam = ART / "llm_family"
     table["ours"] = {e: ours_row(fam / f"v1_{e}_{args.llm_tag}_s0") for e in ENVS}
     table["ours_bank"] = {e: ours_row(fam / f"bank_general_{e}_{args.llm_tag}_s0") for e in ENVS}
