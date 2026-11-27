@@ -55,8 +55,10 @@ def main() -> None:
     p.add_argument("--constants_feedback", action="store_true",
                    help="flag fitted constants that collapsed, flipped sign or moved >10x from the program's initial guess")
     p.add_argument("--beam", type=int, default=1, help="keep the best N programs and revise them in turn")
+    p.add_argument("--analyze", action="store_true",
+                   help="run trace analysis (contact shape, control period) even if the starting family did not")
     p.add_argument("--pusher_dynamics", action="store_true",
-                   help="with an --analyze family: also identify the pusher's free-space dynamics into meta")
+                   help="with --analyze: also identify the pusher's free-space dynamics into meta")
     p.add_argument("--state_limits", action="store_true",
                    help="identify hard limits of action-driven state variables into meta['state_limits'] "
                         "and tell the LLM to enforce them")
@@ -74,7 +76,8 @@ def main() -> None:
     data = Path(fa["data_dir"])
     train = load_episodes(Path(fa["train_file"] or data / f"{fa['env']}_oracle_traj_train.jsonl"), max_episodes=fa["max_train_episodes"])
     val = load_episodes(Path(fa["val_file"] or data / f"{fa['env']}_oracle_traj_val.jsonl"), max_episodes=fa["max_val_episodes"])
-    if fa.get("analyze"):
+    do_analyze = bool(fa.get("analyze") or args.analyze)
+    if do_analyze:
         from visualpatchworld.llm_family import sysid
 
         derived = sysid.analyze_interactions(load_episodes(Path(fa["train_file"] or data / f"{fa['env']}_oracle_traj_train.jsonl")),
@@ -98,7 +101,7 @@ def main() -> None:
 
         pool_tr = load_episodes(Path(fa["train_file"] or data / f"{fa['env']}_oracle_traj_train.jsonl"))
         pool_va = load_episodes(Path(fa["val_file"] or data / f"{fa['env']}_oracle_traj_val.jsonl"))
-        if fa.get("analyze"):
+        if do_analyze:
             for ep in list(pool_tr) + list(pool_va):
                 for t in ep.transitions:
                     t.meta.update(derived)

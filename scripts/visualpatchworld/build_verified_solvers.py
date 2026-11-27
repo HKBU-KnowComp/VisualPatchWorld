@@ -43,7 +43,7 @@ Your solvers are checked automatically on synthetic shapes for these properties:
     centre-of-mass velocity by J/m and the angular velocity by (r x J)/I.
 Write one solver for each of these methods, in this order:
 {methods}
-Subdivide the step into substeps.
+Subdivide the step into substeps (note: values in `p` are floats, so cast counts with `int(...)`).
 
 Return ONLY a JSON list of objects with keys "name" (snake_case), "mechanism" (one or two
 sentences: the method and its assumptions), "params" (list of {{"name", "meaning",
@@ -67,6 +67,9 @@ sentences: the method and its assumptions), "params" (list of {{"name", "meaning
 
 REPAIR = """Your solver `{name}` failed some of the automatic physics checks.
 
+Interface (for reference):
+{interface}
+
 Code:
 ```python
 {code}
@@ -75,7 +78,7 @@ Code:
 Test report:
 {report}
 
-Fix the solver so that it passes every check, keeping its method ({mechanism}). Return ONLY a
+Fix the solver so that it passes every check, keeping its method ({mechanism}). Note that values in `p` are floats (cast counts like substeps with `int(...)`). Return ONLY a
 JSON object with keys "name", "mechanism", "params", "code" as before."""
 
 
@@ -167,7 +170,8 @@ def main() -> None:
             print(f"[solvers] {s.get('name')} round {r}: {npass}/{ntot} pass", flush=True)
             if ok or r == args.rounds:
                 break
-            q = REPAIR.format(name=s.get("name"), code=s["code"], report=rep, mechanism=s.get("mechanism", ""))
+            iface = INTERFACE_DOC if args.family == "contact" else fam.interface
+            q = REPAIR.format(name=s.get("name"), interface=iface, code=s["code"], report=rep, mechanism=s.get("mechanism", ""))
             rr = chat(q, model=args.model, temperature=0.3, max_tokens=24000)
             log.append({"kind": "repair", "solver": s.get("name"), "round": r + 1, "prompt": q, **rr})
             try:
