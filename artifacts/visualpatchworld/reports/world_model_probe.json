@@ -15,8 +15,29 @@
   },
   {
     "env": "pusht",
+    "llm": "coder",
+    "method": "tracepatch",
+    "loadable": false,
+    "error": "no loadable final program"
+  },
+  {
+    "env": "pusht",
+    "llm": "qwen35",
+    "method": "tracepatch",
+    "loadable": false,
+    "error": "no loadable final program"
+  },
+  {
+    "env": "pusht",
     "llm": "gptoss",
     "method": "worldcoder",
+    "loadable": false,
+    "error": "no loadable final program"
+  },
+  {
+    "env": "pusht",
+    "llm": "gptoss",
+    "method": "tracepatch",
     "loadable": false,
     "error": "no loadable final program"
   },
@@ -797,7 +818,7 @@
     "loadable": true,
     "windows": 300,
     "crash": 0.0,
-    "nrmse5": 18.343157767950405,
+    "nrmse5": 3.446891361320044,
     "action_sensitive": 0.0,
     "block_moves": 0.0
   },
@@ -805,50 +826,6 @@
     "env": "pusht",
     "llm": "coder",
     "method": "gif_mcts",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 18.343157767950405,
-    "action_sensitive": 0.0,
-    "block_moves": 0.0
-  },
-  {
-    "env": "pusht",
-    "llm": "coder",
-    "method": "poeworld",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 18.343157767950405,
-    "action_sensitive": 0.0,
-    "block_moves": 0.0
-  },
-  {
-    "env": "pusht",
-    "llm": "coder",
-    "method": "pomdp_coder",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 18.299465604605725,
-    "action_sensitive": 0.9266666666666666,
-    "block_moves": 0.0
-  },
-  {
-    "env": "pusht",
-    "llm": "coder",
-    "method": "cwm_game",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 17.14670107439774,
-    "action_sensitive": 0.9266666666666666,
-    "block_moves": 0.6632653061224489
-  },
-  {
-    "env": "pusht",
-    "llm": "coder",
-    "method": "tracepatch",
     "loadable": true,
     "windows": 300,
     "crash": 1.0,
@@ -859,13 +836,46 @@
   {
     "env": "pusht",
     "llm": "coder",
+    "method": "poeworld",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 3.446891361320044,
+    "action_sensitive": 0.0,
+    "block_moves": 0.0
+  },
+  {
+    "env": "pusht",
+    "llm": "coder",
+    "method": "pomdp_coder",
+    "loadable": true,
+    "windows": 300,
+    "crash": 1.0,
+    "nrmse5": 1000.0,
+    "action_sensitive": 0.0,
+    "block_moves": null
+  },
+  {
+    "env": "pusht",
+    "llm": "coder",
+    "method": "cwm_game",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 3.446891361320044,
+    "action_sensitive": 0.0,
+    "block_moves": 0.0
+  },
+  {
+    "env": "pusht",
+    "llm": "coder",
     "method": "ours",
     "loadable": true,
     "windows": 300,
     "crash": 0.0,
-    "nrmse5": 18.054819324681144,
+    "nrmse5": 2.7892414378671586,
     "action_sensitive": 1.0,
-    "block_moves": 0.00510204081632653
+    "block_moves": 0.16666666666666666
   },
   {
     "env": "pusht",
@@ -874,7 +884,7 @@
     "loadable": true,
     "windows": 300,
     "crash": 0.0,
-    "nrmse5": 18.064532541350356,
+    "nrmse5": 2.8321705998517013,
     "action_sensitive": 1.0,
     "block_moves": 0.0
   },
@@ -885,119 +895,108 @@
     "loadable": true,
     "windows": 300,
     "crash": 0.0,
-    "nrmse5": 18.60967865014959,
-    "action_sensitive": 1.0,
-    "block_moves": 0.8520408163265306
-  },
-  {
-    "env": "pusht",
-    "llm": "qwen35",
-    "method": "gif_mcts",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 18.207293441167252,
-    "action_sensitive": 1.0,
-    "block_moves": 0.0
-  },
-  {
-    "env": "pusht",
-    "llm": "qwen35",
-    "method": "poeworld",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 18.196523051918035,
-    "action_sensitive": 1.0,
-    "block_moves": 0.0
-  },
-  {
-    "env": "pusht",
-    "llm": "qwen35",
-    "method": "pomdp_coder",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 18.044805705478026,
-    "action_sensitive": 1.0,
-    "block_moves": 0.6224489795918368
-  },
-  {
-    "env": "pusht",
-    "llm": "qwen35",
-    "method": "cwm_game",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 15.403976875600367,
-    "action_sensitive": 1.0,
-    "block_moves": 0.4897959183673469
-  },
-  {
-    "env": "pusht",
-    "llm": "qwen35",
-    "method": "tracepatch",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 16.63563283453457,
-    "action_sensitive": 1.0,
-    "block_moves": 0.5051020408163265
-  },
-  {
-    "env": "pusht",
-    "llm": "qwen35",
-    "method": "ours",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 17.36957017320853,
-    "action_sensitive": 1.0,
-    "block_moves": 0.7040816326530612
-  },
-  {
-    "env": "pusht",
-    "llm": "qwen35",
-    "method": "ours_bank",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 17.337909487508128,
-    "action_sensitive": 1.0,
-    "block_moves": 0.8775510204081632
-  },
-  {
-    "env": "pusht",
-    "llm": "gptoss",
-    "method": "gif_mcts",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 18.330551869637105,
-    "action_sensitive": 1.0,
-    "block_moves": 0.25510204081632654
-  },
-  {
-    "env": "pusht",
-    "llm": "gptoss",
-    "method": "poeworld",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 18.343157767950405,
+    "nrmse5": 3.446891361320044,
     "action_sensitive": 0.0,
     "block_moves": 0.0
   },
   {
     "env": "pusht",
+    "llm": "qwen35",
+    "method": "gif_mcts",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 2.828279778466143,
+    "action_sensitive": 1.0,
+    "block_moves": 0.7888888888888889
+  },
+  {
+    "env": "pusht",
+    "llm": "qwen35",
+    "method": "poeworld",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 3.3339815882321795,
+    "action_sensitive": 1.0,
+    "block_moves": 0.0
+  },
+  {
+    "env": "pusht",
+    "llm": "qwen35",
+    "method": "pomdp_coder",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 2.3994667113451666,
+    "action_sensitive": 0.9766666666666667,
+    "block_moves": 0.4
+  },
+  {
+    "env": "pusht",
+    "llm": "qwen35",
+    "method": "cwm_game",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 2.300263626060482,
+    "action_sensitive": 1.0,
+    "block_moves": 0.7888888888888889
+  },
+  {
+    "env": "pusht",
+    "llm": "qwen35",
+    "method": "ours",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 2.894726425025792,
+    "action_sensitive": 1.0,
+    "block_moves": 0.8666666666666667
+  },
+  {
+    "env": "pusht",
+    "llm": "qwen35",
+    "method": "ours_bank",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 2.3191839884433074,
+    "action_sensitive": 1.0,
+    "block_moves": 0.9333333333333333
+  },
+  {
+    "env": "pusht",
+    "llm": "gptoss",
+    "method": "gif_mcts",
+    "loadable": true,
+    "windows": 300,
+    "crash": 0.0,
+    "nrmse5": 3.3622237926947767,
+    "action_sensitive": 1.0,
+    "block_moves": 0.8333333333333334
+  },
+  {
+    "env": "pusht",
+    "llm": "gptoss",
+    "method": "poeworld",
+    "loadable": true,
+    "windows": 300,
+    "crash": 1.0,
+    "nrmse5": 707.1076033850351,
+    "action_sensitive": 1.0,
+    "block_moves": 0.0
+  },
+  {
+    "env": "pusht",
     "llm": "gptoss",
     "method": "pomdp_coder",
     "loadable": true,
     "windows": 300,
     "crash": 0.0,
-    "nrmse5": 17.641949636173248,
-    "action_sensitive": 0.9266666666666666,
-    "block_moves": 0.0
+    "nrmse5": 2.231691358050654,
+    "action_sensitive": 1.0,
+    "block_moves": 0.4111111111111111
   },
   {
     "env": "pusht",
@@ -1006,20 +1005,9 @@
     "loadable": true,
     "windows": 300,
     "crash": 0.0,
-    "nrmse5": 17.154312800407812,
+    "nrmse5": 2.707714706992493,
     "action_sensitive": 1.0,
-    "block_moves": 0.00510204081632653
-  },
-  {
-    "env": "pusht",
-    "llm": "gptoss",
-    "method": "tracepatch",
-    "loadable": true,
-    "windows": 300,
-    "crash": 0.0,
-    "nrmse5": 17.684920521270243,
-    "action_sensitive": 1.0,
-    "block_moves": 0.0
+    "block_moves": 0.18888888888888888
   },
   {
     "env": "pusht",
@@ -1028,9 +1016,9 @@
     "loadable": true,
     "windows": 300,
     "crash": 0.0,
-    "nrmse5": 18.048707150864704,
+    "nrmse5": 2.768450409493308,
     "action_sensitive": 1.0,
-    "block_moves": 0.015306122448979591
+    "block_moves": 0.2222222222222222
   },
   {
     "env": "pusht",
@@ -1039,7 +1027,7 @@
     "loadable": true,
     "windows": 300,
     "crash": 0.0,
-    "nrmse5": 18.064533087795642,
+    "nrmse5": 2.832170454253263,
     "action_sensitive": 1.0,
     "block_moves": 0.0
   }
