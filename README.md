@@ -1,13 +1,16 @@
 # VisualPatchWorld
 
-Structure-aware **executable** world-model induction for planner-usable code.
+**VisualPatchWorld: Code LLMs as Hypothesis Generators for Executable World Models**
 
-VisualPatchWorld (VPW) learns programmatic dynamics from LeWM expert trajectories
-on four environments (**Two-room**, **Reacher**, **PushT**, **Cube**), then evaluates
-them with fair frozen CEM / library-shoot planners. This repository is the public
-code and results release accompanying the VisualPatchWorld paper.
+VisualPatchWorld (VPW) turns visual observations into scene graphs, prompts a code LLM
+once for a family of qualitatively different parametric transition programs (with an
+optional self-written mechanism bank), fits constants numerically on offline traces,
+selects by held-out multi-step rollout error, and optionally runs structural revision
+with physics-tested LLM solvers and trace analysis. Every world model is evaluated
+inside shared frozen CEM / shooting planners across the four LeWM continuous-control
+domains (**Two-room**, **Reacher**, **Cube**, **PushT**).
 
-**Authors / lab:** Jiaxin Bai, [HKBU KnowComp](https://github.com/HKBU-KnowComp)
+**Authors / lab:** Jiaxin Bai, Jiaxuan Xiong, [HKBU KnowComp](https://github.com/HKBU-KnowComp)
 
 ## Repository layout
 
@@ -69,49 +72,44 @@ export PATCHWORLD_LLM_API_KEY="${DEEPINFRA_API_KEY}"
 
 Released JSON reports and induced `.py` models do **not** require an API key to inspect.
 
-## Paper results (fair GT ≥ 90%, seed 42, n=50)
+## Paper results (five evaluation seeds 42–46, 250 episodes/domain)
 
-Main claims use **fair frozen planners** where MuJoCo GT ≥ 90% under the same knobs
-as the world-model rows. Seed-42 cells are point estimates on a shared 50-start eval
-set so VPW and programmatic baselines share identical starts.
+Every code world model plugs into the same frozen planner and shared start states
+(50 starts × 5 seeds = 250 episodes per domain; 3-seed rows average three proposal
+seeds = 750 episodes per domain).
 
-**Matched induced-only comparison** (paper Table `tab:lewm_baselines`):
+**Fair comparison on the LeWM suite** (Table 3 & Appendix Table 7, `Qwen3.5-397B-A17B`):
 
-| Method | Two-room | Reacher | PushT | Cube | Mean |
-|---|---:|---:|---:|---:|---:|
-| PatchWorld | 98 | 8 | 0 | 66 | 43.0 |
-| POMDP-Coder (strongest code) | 98 | 18 | 0 | 66 | 45.5 |
-| VPW Tool+Induced | 96 | 60 | 22 | 66 | 61.0 |
-| **VPW Oracle+Induced** | **96** | **72** | **22** | **86** | **69.0** |
+| Method | Fit / Plan | Two-room | Reacher | Cube | PushT | Avg. |
+|---|---|---:|---:|---:|---:|---:|
+| LeWM *(own latent planner)* | RGB / RGB | 87.0 | 86.0 | 74.0 | **96.0** | 85.8 |
+| DINO-WM *(own latent planner)* | RGB / RGB | **100.0** | 79.0 | **86.0** | 74.0 | 84.8 |
+| PLDM *(own latent planner)* | RGB / RGB | 97.0 | 78.0 | 65.0 | 78.0 | 79.5 |
+| Null program (floor) | state / state | 5.2 | 16.4 | 69.2 | 0.0 | 22.7 |
+| Best single-program baseline (of 18) | state / state | 96.0 | 49.6 | 80.8 | 23.2 | 62.4 |
+| VPW (single call, seed 0) | state / state | 94.0 | 83.6 | 82.4 | 0.0 | 65.0 |
+| VPW (single call, seed 0) | state / RGB | 94.4 | 83.6 | 82.0 | 3.6 | 65.9 |
+| **VPW + struct. rev. (seed 0)** | **RGB / RGB** | **94.8** | **100.0** | **80.0** | **75.6** | **87.6** |
+| **VPW + struct. rev. (seed 0)** | **state / RGB** | **94.8** | **100.0** | **80.8** | **84.0** | **89.9** |
+| **VPW + struct. rev. (seed 0)** | **state / state** | **94.4** | **100.0** | **80.8** | **89.6** | **91.2** |
+| **VPW + struct. rev. (3-seed mean)** | **state / RGB** | **94.5** | **99.5** | **80.5** | **88.7** | **90.8** |
+| **VPW + struct. rev. (3-seed mean)** | **state / state** | **94.5** | **98.9** | **81.5** | **92.3** | **91.8** |
+| True simulator (ceiling) | state / state | 100.0 | 100.0 | 88.0 | 96.8 | 96.2 |
 
-Oracle+Induced five-seed suite mean (seeds 42–46): **67.5 ± 1.5**.
+**Stage 1 calibrated RGB perception** (`VPW_PERCEPTION_MODE=v2`, audited on 1,000 unseen evaluation frames in `artifacts/visualpatchworld/perception/perception_v2_audit.json`):
+- **Reacher**: pure-CV orange fingertip / yellow link-masked inverse kinematics (0 neural parameters, 2.0 ms/frame) — fingertip RMSE `0.0006 m`, elbow RMSE `0.015 rad`, branch flips `0.0%`.
+- **Cube**: 0.35M-parameter 5-layer spatial-softmax CNN trained on 50 disjoint offline episodes (`artifacts/visualpatchworld/perception/cube_posenet_ep50.pt`, 7.0 ms single-thread CPU) — 3D effector / block RMSE `0.024 / 0.024 m`, 0 failures.
+- **Two-room & PushT**: color segmentation + PCA orientation (`0.19 m` / `1.8 px`, object P/R `1.00`).
 
-**Simulator-assisted rows** (not the matched code claim):
+### Where reports and models live
 
-| Method | Two-room | Reacher | PushT | Cube | Mean |
-|---|---:|---:|---:|---:|---:|
-| VPW Tool+Hybrid | 100 | 70 | 88 | 78 | 84.0 |
-| VPW Oracle+Hybrid | 100 | 100 | 96 | 84 | 95.0 |
-| MuJoCo+CEM | 100 | 100 | 96 | 94 | 97.5 |
+- `artifacts/visualpatchworld/reports/fair_wm_ranking_gt90/vpw_modes/` — 5-seed state, legacy RGB, calibrated RGB (`tool_v2_induced`), and end-to-end RGB-fit reports
+- `artifacts/visualpatchworld/perception/` — calibrated Cube PoseNet weights (`cube_posenet_ep50.pt`) and 1,000-frame unseen audit (`perception_v2_audit.json`)
+- `artifacts/visualpatchworld/reports/gt90_sweep/` — true simulator planner caches
+- `src/visualpatchworld/llm_family/` — hypothesis-family induction, mechanism bank, verified solvers, trace analysis, and structural revision
+- `src/visualpatchworld/visual_tools.py` — Stage 1 legacy and calibrated (`VPW_PERCEPTION_MODE=v2`) RGB extractors
 
-Frozen protocols (GT caches under `artifacts/visualpatchworld/reports/gt90_sweep/`):
-
-| Env | Protocol | GT % | Oracle+Induced % |
-|---|---|---:|---:|
-| Two-room | CEM `fs5 h5 r5 300×10` | 100 | 96 |
-| Reacher | CEM `fs1 h1 r1` finger_match `300×10` | 100 | 72 |
-| PushT | CEM-MPC `ab5 h5 r5 600×15` | 96 | 22 |
-| Cube | library shoot `fs5 h1 r1 400` budget 100 | 94 | 86 |
-
-### Where reports live
-
-- `artifacts/visualpatchworld/reports/fair_wm_ranking_gt90/` — per-env summaries + `all_methods/` cells
-- `artifacts/visualpatchworld/reports/gt90_sweep/` — MuJoCo GT planner caches
-- `artifacts/visualpatchworld/reports/hybrid_cost_table_seed42.json` — query / wall-clock trade-offs
-- `artifacts/visualpatchworld/reports/noprobe_ablation/` — Level-1 probe / wrong-scaffold controls
-- `artifacts/visualpatchworld/models/` — convenience copies of Oracle+Induced models
-
-## Reproduce the fair matrix
+## Reproduce live RGB & end-to-end RGB fitting
 
 ```bash
 cd VisualPatchWorld
@@ -119,47 +117,35 @@ export PYTHONPATH="src:.:${PYTHONPATH:-}"
 export STABLEWM_HOME="${STABLEWM_HOME:-$HOME/.stable-wm}"
 export MUJOCO_GL=egl
 
-python scripts/visualpatchworld/run_fair_wm_ranking_gt90.py \
-  --envs tworoom,pusht,cube,reacher --num_eval 50 --seed 42 --skip_gt_eval
-python scripts/visualpatchworld/run_fair_baseline_replan_gt90.py \
-  --methods all --envs tworoom,pusht,cube,reacher --num_eval 50 --seed 42
-python scripts/visualpatchworld/run_fair_multiseed_selected.py \
-  --batches A,B,C,D --seeds 42,43,44,45,46 --max_parallel 2
-python scripts/visualpatchworld/build_hybrid_cost_table.py
-python scripts/visualpatchworld/eval_noprobe_ablation.py
-```
+# 1. Optional: train the 0.35M Cube pose network from scratch (50 disjoint offline episodes)
+python scripts/visualpatchworld/train_cube_visual_extractor.py
 
-Aggregate multi-seed Wilson / binomial intervals:
+# 2. Evaluate an induced model under calibrated live RGB replanning (5 seeds)
+python scripts/visualpatchworld/run_vpw_modes.py \
+  --envs tworoom,reacher,cube,pusht --modes tool_v2_induced \
+  --seeds 42,43,44,45,46 --num_eval 50
 
-```bash
-python scripts/aggregate_fair_multiseed_ci.py --format text
-# or: --format latex
+# 3. End-to-end RGB trace refitting (zero simulator state in fitting/geometry ID)
+python scripts/visualpatchworld/refit_rgb_traces.py
+python scripts/visualpatchworld/export_pusht_rgb_sysid_and_refit.py
 ```
 
 ## Pipeline overview
 
-VPW has three stages:
+VPW has four stages:
 
-1. **Perception** — oracle JSONL from simulator state, or live tool/VLM scene graphs from pixels at replan time.
-2. **Induction** — Level-1 sketch probes, then Level-2 parameter fit (joint+FK on Reacher, PD+contact on PushT, linear navigation on Two-room, grip-gated contact on Cube).
-3. **Planning** — per-environment frozen CEM / library-shoot planners with optional top-30% MuJoCo hybrid scoring.
-
-Minimal smoke (requires datasets):
-
-```bash
-python scripts/visualpatchworld/sample_image_action_trajectories.py \
-  --max_episodes 6 --max_steps_per_episode 12
-python scripts/visualpatchworld/induce_world_model.py \
-  --source oracle --max_train 4 --max_eval 2 --max_refine_rounds 2
-```
+1. **Visual abstraction** — oracle scene graph from simulator state, calibrated CV/pose-net tool extractor from live RGB (`VPW_PERCEPTION_MODE=v2`), or VLM extractor.
+2. **Trace export** — offline state–action transitions `(s_t, a_t, s_{t+δ})`.
+3. **Induction & structural revision** — propose $K=6$ parametric transition hypotheses (with optional 24-entry self-written mechanism bank), fit constants by trust-region least squares, select by 5-step held-out rollout error, and optionally run structural revision with physics-tested LLM solvers, trace analysis, and mode-aware feedback.
+4. **Planning** — frozen CEM / shooting MPC planner querying the induced Python program.
 
 ## Citation
 
 If you use this code or results, please cite:
 
 ```bibtex
-@misc{bai2026visualpatchworldcodeworldmodels,
-      title={VisualPatchWorld: Code World Models as Latent Structured Representations for Planning},
+@misc{bai2026visualpatchworld,
+      title={VisualPatchWorld: Code LLMs as Hypothesis Generators for Executable World Models},
       author={Jiaxin Bai and Jiaxuan Xiong},
       year={2026},
       eprint={2607.25236},

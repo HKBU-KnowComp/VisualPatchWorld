@@ -64,3 +64,5 @@ artifacts/visualpatchworld/reports/fair_wm_ranking_gt90/all_methods_smoke/
 !artifacts/visualpatchworld/lewm_reacher_wrong_linear_results/**
 !artifacts/visualpatchworld/code_baselines/
 !artifacts/visualpatchworld/code_baselines/**
+!artifacts/visualpatchworld/perception/
+!artifacts/visualpatchworld/perception/**
