@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -439,6 +440,207 @@ class ReacherHeuristicSceneGraphExtractor:
         }
 
 
+# Calibrated on 500 disjoint Reacher train frames (ep 0..50, zero eval overlap).
+_REACHER_V2_FX = (0.0027297067860163966, 2.08605218315807e-07, -0.3043393673654661)
+_REACHER_V2_FY = (6.271206346842038e-07, -0.0027293066557347615, 0.3041985571510844)
+_REACHER_V2_IX = (366.33521195557535, 0.027722053736042085, 111.48290626613645)
+_REACHER_V2_IY = (0.08439911475900978, -366.3901233253506, 111.4819898598248)
+
+
+class ReacherGeometrySceneGraphExtractor:
+    """Pure-CV Reacher extractor: orange fingertip + yellow-link elbow disambiguation.
+
+    Never reads simulator joint hints from metadata; resolves the 2-link IK elbow
+    branch directly from the rendered RGB arm pixels.
+    """
+
+    provider = "reacher_geometry"
+
+    @staticmethod
+    def _detect_finger_px(arr: Any) -> Tuple[float, float]:
+        from scipy import ndimage
+
+        r = arr[:, :, 0].astype(np.int16)
+        g = arr[:, :, 1].astype(np.int16)
+        b = arr[:, :, 2].astype(np.int16)
+        mask = (r > 180) & (b < 85) & ((r - g) > 75)
+        if int(mask.sum()) < 3:
+            mask = (r > 160) & (b < 95) & ((r - g) > 65)
+        if int(mask.sum()) == 0:
+            # Rare near-origin occlusion behind the cyan shoulder hub.
+            return 111.5, 111.5
+        lbl, n = ndimage.label(mask)
+        if n > 1:
+            best_i, best_s = 1, -1.0
+            for k in range(1, n + 1):
+                cm = lbl == k
+                area = int(cm.sum())
+                if area < 3:
+                    continue
+                score = float((r[cm] - g[cm]).mean()) * math.sqrt(area)
+                if score > best_s:
+                    best_s = score
+                    best_i = k
+            mask = lbl == best_i
+        ys, xs = np.nonzero(mask)
+        w = np.maximum(1.0, (r[mask] - g[mask]).astype(np.float64))
+        return float((xs * w).sum() / w.sum()), float((ys * w).sum() / w.sum())
+
+    def extract(self, image_path: Path, *, metadata: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+        arr = _load_rgb(image_path)
+        h, w = int(arr.shape[0]), int(arr.shape[1])
+        u_f, v_f = self._detect_finger_px(arr)
+        fx = _REACHER_V2_FX[0] * u_f + _REACHER_V2_FX[1] * v_f + _REACHER_V2_FX[2]
+        fy = _REACHER_V2_FY[0] * u_f + _REACHER_V2_FY[1] * v_f + _REACHER_V2_FY[2]
+
+        link_m = (arr[:, :, 0] > 170) & (arr[:, :, 1] > 140) & (arr[:, :, 2] < 180)
+        l1 = l2 = 0.12
+        best_score = -1.0
+        best_q = (0.0, 0.0)
+        for q1, q2 in _reacher_ik_candidates(fx, fy, l1=l1, l2=l2):
+            ex, ey = l1 * math.cos(q1), l1 * math.sin(q1)
+            score = 0.0
+            for t in (0.3, 0.5, 0.7, 0.85, 1.0):
+                px = _REACHER_V2_IX[0] * (t * ex) + _REACHER_V2_IX[1] * (t * ey) + _REACHER_V2_IX[2]
+                py = _REACHER_V2_IY[0] * (t * ex) + _REACHER_V2_IY[1] * (t * ey) + _REACHER_V2_IY[2]
+                u, v = int(round(px)), int(round(py))
+                if 0 <= u < w and 0 <= v < h:
+                    score += float(link_m[max(0, v - 2) : v + 3, max(0, u - 2) : u + 3].mean())
+            for t in (0.15, 0.35, 0.55, 0.75):
+                wx = ex + t * (fx - ex)
+                wy = ey + t * (fy - ey)
+                px = _REACHER_V2_IX[0] * wx + _REACHER_V2_IX[1] * wy + _REACHER_V2_IX[2]
+                py = _REACHER_V2_IY[0] * wx + _REACHER_V2_IY[1] * wy + _REACHER_V2_IY[2]
+                u, v = int(round(px)), int(round(py))
+                if 0 <= u < w and 0 <= v < h:
+                    score += float(link_m[max(0, v - 2) : v + 3, max(0, u - 2) : u + 3].mean())
+            if score > best_score:
+                best_score = score
+                best_q = (q1, q2)
+
+        q1, q2 = best_q
+        target = {"x": 0.0, "y": 0.0}
+        if metadata and isinstance(metadata.get("goal_row"), Mapping):
+            goal = metadata["goal_row"]
+            if "target_pos" in goal:
+                tp = np.asarray(goal["target_pos"], dtype=np.float64)
+                target = {"x": float(tp[0]), "y": float(tp[1])}
+        return {
+            "objects": [
+                {"id": "arm", "category": "joint_state", "qpos": [round(q1, 4), round(q2, 4)]},
+                {"id": "finger", "category": "end_effector", "position": {"x": round(fx, 4), "y": round(fy, 4)}},
+                {"id": "target", "category": "goal", "position": target},
+            ],
+            "metadata": {"provider": self.provider, "image": str(image_path)},
+        }
+
+
+_CUBE_POSENET_CACHE: Dict[str, Any] = {}
+
+
+def _load_cube_posenet(ckpt_path: Path):
+    key = str(ckpt_path.resolve())
+    cached = _CUBE_POSENET_CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+
+    torch.set_num_threads(1)
+
+    class _SpatialSoftmax(nn.Module):
+        def __init__(self, height: int, width: int) -> None:
+            super().__init__()
+            pos_x, pos_y = np.meshgrid(
+                np.linspace(-1.0, 1.0, width, dtype=np.float32),
+                np.linspace(-1.0, 1.0, height, dtype=np.float32),
+            )
+            self.register_buffer("pos_x", torch.from_numpy(pos_x.reshape(-1)))
+            self.register_buffer("pos_y", torch.from_numpy(pos_y.reshape(-1)))
+
+        def forward(self, feat: torch.Tensor) -> torch.Tensor:
+            b, c, h, w = feat.shape
+            attn = F.softmax(feat.reshape(b, c, h * w), dim=-1)
+            ex = torch.sum(attn * self.pos_x, dim=-1)
+            ey = torch.sum(attn * self.pos_y, dim=-1)
+            return torch.cat([ex, ey], dim=-1)
+
+    class _CubePoseNet(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.encoder = nn.Sequential(
+                nn.Conv2d(3, 32, kernel_size=7, stride=2, padding=3, bias=False),
+                nn.BatchNorm2d(32),
+                nn.ReLU(inplace=True),
+                nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1, bias=False),
+                nn.BatchNorm2d(64),
+                nn.ReLU(inplace=True),
+                nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1, bias=False),
+                nn.BatchNorm2d(128),
+                nn.ReLU(inplace=True),
+                nn.Conv2d(128, 128, kernel_size=3, stride=1, padding=1, bias=False),
+                nn.BatchNorm2d(128),
+                nn.ReLU(inplace=True),
+                nn.Conv2d(128, 64, kernel_size=3, stride=2, padding=1, bias=False),
+                nn.BatchNorm2d(64),
+                nn.ReLU(inplace=True),
+            )
+            self.spatial_softmax = _SpatialSoftmax(14, 14)
+            self.head = nn.Sequential(
+                nn.Linear(64 * 2 + 64, 128),
+                nn.ReLU(inplace=True),
+                nn.Linear(128, 64),
+                nn.ReLU(inplace=True),
+                nn.Linear(64, 6),
+            )
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            feat = self.encoder(x)
+            return self.head(torch.cat([self.spatial_softmax(feat), feat.mean(dim=(2, 3))], dim=-1))
+
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    model = _CubePoseNet()
+    model.load_state_dict(ckpt["state_dict"])
+    model.eval()
+    y_mean = np.asarray(ckpt["y_mean"], dtype=np.float64)
+    y_std = np.asarray(ckpt["y_std"], dtype=np.float64)
+    _CUBE_POSENET_CACHE[key] = (model, y_mean, y_std)
+    return model, y_mean, y_std
+
+
+class CubePoseNetSceneGraphExtractor:
+    """Calibrated lightweight SpatialSoftmax CNN 3D pose extractor for Cube RGB renders."""
+
+    provider = "cube_posenet"
+
+    def __init__(self, checkpoint: Optional[Path] = None) -> None:
+        default_ckpt = (
+            Path(__file__).resolve().parents[2]
+            / "artifacts/visualpatchworld/perception/cube_posenet_ep50.pt"
+        )
+        env_ckpt = os.environ.get("VPW_CUBE_POSENET_CKPT")
+        self.checkpoint = Path(env_ckpt) if env_ckpt else (checkpoint or default_ckpt)
+
+    def extract(self, image_path: Path, *, metadata: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+        import torch
+
+        arr = _load_rgb(image_path)
+        model, y_mean, y_std = _load_cube_posenet(self.checkpoint)
+        x = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).float().div_(255.0)
+        with torch.no_grad():
+            pred = model(x).squeeze(0).numpy().astype(np.float64) * y_std + y_mean
+        ewx, ewy, ewz, bwx, bwy, bwz = [float(v) for v in pred]
+        return {
+            "objects": [
+                {"id": "effector", "category": "gripper", "position": {"x": round(ewx, 4), "y": round(ewy, 4), "z": round(ewz, 4)}},
+                {"id": "block", "category": "cube", "position": {"x": round(bwx, 4), "y": round(bwy, 4), "z": round(bwz, 4)}},
+            ],
+            "metadata": {"provider": self.provider, "image": str(image_path)},
+        }
+
+
 def extractor_for_provider(provider: str):
     if provider == "pusht_heuristic":
         return PushTHeuristicSceneGraphExtractor()
@@ -448,9 +650,14 @@ def extractor_for_provider(provider: str):
         return CubeHeuristicSceneGraphExtractor()
     if provider == "reacher_heuristic":
         return ReacherHeuristicSceneGraphExtractor()
+    if provider == "reacher_geometry":
+        return ReacherGeometrySceneGraphExtractor()
+    if provider == "cube_posenet":
+        return CubePoseNetSceneGraphExtractor()
     raise ValueError(
         f"Unsupported visual abstraction provider {provider!r}. "
-        "Available: pusht_heuristic, tworoom_heuristic, cube_heuristic, reacher_heuristic"
+        "Available: pusht_heuristic, tworoom_heuristic, cube_heuristic, reacher_heuristic, "
+        "reacher_geometry, cube_posenet"
     )
 
 
@@ -458,6 +665,12 @@ def extractor_for_env(env_name: str):
     from .lewm_env_specs import get_env_spec
 
     spec = get_env_spec(env_name)
+    mode = os.environ.get("VPW_PERCEPTION_MODE", "legacy").strip().lower()
+    if mode == "v2":
+        if spec.name == "reacher":
+            return ReacherGeometrySceneGraphExtractor()
+        if spec.name == "cube":
+            return CubePoseNetSceneGraphExtractor()
     return extractor_for_provider(f"{spec.name}_heuristic")
 
 

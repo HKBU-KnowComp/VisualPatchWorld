@@ -58,6 +58,7 @@ MODEL_SETS: Dict[str, Dict[str, Path]] = {
 MODES = {
     "oracle_induced": ("oracle", 0.0),
     "tool_induced": ("tool_live", 0.0),
+    "tool_v2_induced": ("tool_live", 0.0),
     "oracle_hybrid": ("oracle", 0.3),
     "tool_hybrid": ("tool_live", 0.3),
     # Simulator scores a uniformly random 30% of candidates; only those are eligible.
@@ -74,6 +75,7 @@ def _job(payload: Dict[str, Any]) -> Dict[str, Any]:
     env, seed, mode = payload["env"], int(payload["seed"]), payload["mode"]
     t0 = time.time()
     os.environ["VPW_SIM_VERIFY_ORDER"] = "random" if mode.endswith("_random") else "model"
+    os.environ["VPW_PERCEPTION_MODE"] = "v2" if "tool_v2" in mode else "legacy"
     try:
         if mode == "mujoco":
             report = _run_mujoco(env, 50, seed, int(payload["workers"]))
