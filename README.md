@@ -10,7 +10,7 @@ with physics-tested LLM solvers and trace analysis. Every world model is evaluat
 inside shared frozen CEM / shooting planners across the four LeWM continuous-control
 domains (**Two-room**, **Reacher**, **Cube**, **PushT**).
 
-**Authors / lab:** Jiaxin Bai, Jiaxuan Xiong, [HKBU KnowComp](https://github.com/HKBU-KnowComp)
+**Authors / lab:** Jiaxin Bai (HKBU), Jiaxuan Xiong (HKBU), Mingqi Gao (Tsinghua University), Yifei Chen (Independent Researcher) — [HKBU KnowComp](https://github.com/HKBU-KnowComp)
 
 ## Repository layout
 
@@ -75,8 +75,8 @@ Released JSON reports and induced `.py` models do **not** require an API key to 
 ## Paper results (five evaluation seeds 42–46, 250 episodes/domain)
 
 Every code world model plugs into the same frozen planner and shared start states
-(50 starts × 5 seeds = 250 episodes per domain; 3-seed rows average three proposal
-seeds = 750 episodes per domain).
+(50 starts × 5 seeds = 250 episodes per domain; 3-run rows average three LLM runs =
+750 episodes per domain).
 
 **Fair comparison on the LeWM suite** (Table 3 & Appendix Table 7, `Qwen3.5-397B-A17B`):
 
@@ -86,14 +86,14 @@ seeds = 750 episodes per domain).
 | DINO-WM *(own latent planner)* | RGB / RGB | **100.0** | 79.0 | **86.0** | 74.0 | 84.8 |
 | PLDM *(own latent planner)* | RGB / RGB | 97.0 | 78.0 | 65.0 | 78.0 | 79.5 |
 | Null program (floor) | state / state | 5.2 | 16.4 | 69.2 | 0.0 | 22.7 |
-| Best single-program baseline (of 18) | state / state | 96.0 | 49.6 | 80.8 | 23.2 | 62.4 |
-| VPW (single call, seed 0) | state / state | 94.0 | 83.6 | 82.4 | 0.0 | 65.0 |
-| VPW (single call, seed 0) | state / RGB | 94.4 | 83.6 | 82.0 | 3.6 | 65.9 |
-| **VPW + struct. rev. (seed 0)** | **RGB / RGB** | **94.8** | **100.0** | **80.0** | **75.6** | **87.6** |
-| **VPW + struct. rev. (seed 0)** | **state / RGB** | **94.8** | **100.0** | **80.8** | **84.0** | **89.9** |
-| **VPW + struct. rev. (seed 0)** | **state / state** | **94.4** | **100.0** | **80.8** | **89.6** | **91.2** |
-| **VPW + struct. rev. (3-seed mean)** | **state / RGB** | **94.5** | **99.5** | **80.5** | **88.7** | **90.8** |
-| **VPW + struct. rev. (3-seed mean)** | **state / state** | **94.5** | **98.9** | **81.5** | **92.3** | **91.8** |
+| Best code world model baseline (of 18) | state / state | 96.0 | 49.6 | 80.8 | 23.2 | 62.4 |
+| VPW (single call, run 0) | state / state | 94.0 | 83.6 | 82.4 | 0.0 | 65.0 |
+| VPW (single call, run 0) | state / RGB | 94.4 | 83.6 | 82.0 | 3.6 | 65.9 |
+| **VPW + struct. rev. (run 0)** | **RGB / RGB** | **94.8** | **100.0** | **80.0** | **75.6** | **87.6** |
+| **VPW + struct. rev. (run 0)** | **state / RGB** | **94.8** | **100.0** | **80.8** | **84.0** | **89.9** |
+| **VPW + struct. rev. (run 0)** | **state / state** | **94.4** | **100.0** | **80.8** | **89.6** | **91.2** |
+| **VPW + struct. rev. (3-run mean)** | **state / RGB** | **94.5** | **99.5** | **80.5** | **88.7** | **90.8** |
+| **VPW + struct. rev. (3-run mean)** | **state / state** | **94.5** | **98.9** | **81.5** | **92.3** | **91.8** |
 | True simulator (ceiling) | state / state | 100.0 | 100.0 | 88.0 | 96.8 | 96.2 |
 
 **Stage 1 calibrated RGB perception** (`VPW_PERCEPTION_MODE=v2`, audited on 1,000 unseen evaluation frames in `artifacts/visualpatchworld/perception/perception_v2_audit.json`):
@@ -103,11 +103,11 @@ seeds = 750 episodes per domain).
 
 ### Where reports and models live
 
-- `artifacts/visualpatchworld/reports/fair_wm_ranking_gt90/vpw_modes/` — 5-seed state, legacy RGB, calibrated RGB (`tool_v2_induced`), and end-to-end RGB-fit reports
+- `artifacts/visualpatchworld/reports/fair_wm_ranking_gt90/vpw_modes/` — 5-seed state, uncalibrated RGB, calibrated RGB (`tool_v2_induced`), and end-to-end RGB-fit reports
 - `artifacts/visualpatchworld/perception/` — calibrated Cube PoseNet weights (`cube_posenet_ep50.pt`) and 1,000-frame unseen audit (`perception_v2_audit.json`)
 - `artifacts/visualpatchworld/reports/gt90_sweep/` — true simulator planner caches
 - `src/visualpatchworld/llm_family/` — hypothesis-family induction, mechanism bank, verified solvers, trace analysis, and structural revision
-- `src/visualpatchworld/visual_tools.py` — Stage 1 legacy and calibrated (`VPW_PERCEPTION_MODE=v2`) RGB extractors
+- `src/visualpatchworld/visual_tools.py` — Stage 1 uncalibrated and calibrated (`VPW_PERCEPTION_MODE=v2`) RGB extractors
 
 ## Reproduce live RGB & end-to-end RGB fitting
 
@@ -146,7 +146,7 @@ If you use this code or results, please cite:
 ```bibtex
 @misc{bai2026visualpatchworld,
       title={VisualPatchWorld: Code LLMs as Hypothesis Generators for Executable World Models},
-      author={Jiaxin Bai and Jiaxuan Xiong},
+      author={Jiaxin Bai and Jiaxuan Xiong and Mingqi Gao and Yifei Chen},
       year={2026},
       eprint={2607.25236},
       archivePrefix={arXiv},
